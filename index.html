@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shipping Area</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        fontFamily: { sans: ["Inter","sans-serif"], display: ["Outfit","sans-serif"] },
+        colors: {
+          cream: {50:"#FDFBF7",100:"#F8F4EC",200:"#EFE8D8"},
+          lavender: {50:"#F7F5FF",100:"#EFEBFF",200:"#DFD7FF",500:"#8B7AE8",600:"#725EE0",700:"#5A46C7"},
+          peach: {50:"#FFF6F3",100:"#FFECE5",200:"#FFD6C7",500:"#F27D61",600:"#E06346"},
+          sage: {50:"#F3FAF6",100:"#E5F5EC",200:"#C8EBD8",600:"#358562",700:"#27684B"},
+        },
+        boxShadow: { soft:"0 10px 30px -10px rgba(38,34,62,0.08)", tactile:"0 4px 0 0 rgba(30,27,46,0.14)", "tactile-sage":"0 4px 0 0 #1E543D" }
+      }}
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen antialiased pb-12">
+  <div id="toast" class="hidden fixed bottom-4 right-4 z-[70] max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-lg text-sm font-semibold"></div>
+
+  <div id="pickModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-lg rounded-3xl p-6 border border-lavender-200/70 max-h-[80vh] overflow-auto">
+      <h3 class="font-display font-extrabold text-xl mb-3">Load BoL from Dock</h3>
+      <div id="fileList" class="space-y-2 text-sm mb-4"></div>
+      <button onclick="closePick()" class="btn-trendy px-4 py-2 rounded-xl text-sm font-bold bg-white border">Close</button>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 glass-card border-b border-lavender-200/70 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sage-600 to-lavender-600 flex items-center justify-center text-white">
+          <i data-lucide="warehouse" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-display font-extrabold text-2xl text-slate-900">Shipping Area</h1>
+            <span class="suite-badge bg-sage-100 text-sage-700 border border-sage-200">Dock</span>
+          </div>
+          <p class="text-xs text-slate-500">Load BoL from Dock · ship to Records · WS &amp; NAC templates</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setDockFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-sage-100 text-sage-700 border">Dock Folder</button>
+        <button onclick="setRecordsFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-100 text-lavender-700 border">Records Folder</button>
+        <button onclick="openLoadBol()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-600 text-white">Load BoL</button>
+        <span id="status" class="text-xs text-slate-400 self-center"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 mt-6 grid lg:grid-cols-2 gap-6">
+    <section class="glass-card rounded-2xl border border-sage-200/60 p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-display font-bold text-lg">Wolfsteel BoL</h2>
+        <button onclick="shipTemplate('Wolfsteel')" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-sage-600 text-white">Ship This BoL</button>
+      </div>
+      <div id="wsMeta" class="text-sm text-slate-500 mb-2">No BoL loaded</div>
+      <pre id="wsBody" class="font-mono text-sm bg-cream-50 dark:bg-slate-900/40 rounded-xl p-4 min-h-[160px] whitespace-pre-wrap"></pre>
+    </section>
+    <section class="glass-card rounded-2xl border border-peach-200/60 p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h2 class="font-display font-bold text-lg">NAC BoL</h2>
+        <button onclick="shipTemplate('NAC')" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-peach-500 text-white">Ship This BoL</button>
+      </div>
+      <div id="nacMeta" class="text-sm text-slate-500 mb-2">No BoL loaded</div>
+      <pre id="nacBody" class="font-mono text-sm bg-cream-50 dark:bg-slate-900/40 rounded-xl p-4 min-h-[160px] whitespace-pre-wrap"></pre>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
