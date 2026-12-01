@@ -25,12 +25,25 @@
 </head>
 <body class="min-h-screen antialiased pb-12">
   <div id="toast" class="hidden fixed bottom-4 right-4 z-[70] max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-lg text-sm font-semibold"></div>
+  <input type="file" id="filePicker" accept=".csv,.txt,text/csv,text/plain" class="hidden" multiple />
 
-  <div id="pickModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-    <div class="glass-card w-full max-w-lg rounded-3xl p-6 border border-lavender-200/70 max-h-[80vh] overflow-auto">
-      <h3 class="font-display font-extrabold text-xl mb-3">Load BoL from Dock</h3>
-      <div id="fileList" class="space-y-2 text-sm mb-4"></div>
-      <button onclick="closePick()" class="btn-trendy px-4 py-2 rounded-xl text-sm font-bold bg-white border">Close</button>
+  <div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-4xl rounded-3xl p-6 border border-lavender-200/70 max-h-[90vh] overflow-auto">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+        <h3 class="font-display font-extrabold text-xl">BoL shipment log</h3>
+        <div class="flex gap-2">
+          <button onclick="addLogRow()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-lavender-600 text-white">Add row</button>
+          <button onclick="saveLog()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-sage-600 text-white">Save</button>
+          <button onclick="closeLog()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Close</button>
+        </div>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">BOL · PO · Part · Qty · Date · Designation — editable</p>
+      <div class="overflow-x-auto">
+        <table class="tracker-table">
+          <thead><tr><th>Date</th><th>BOL #</th><th>PO</th><th>Part #</th><th>Qty</th><th>Desig.</th><th></th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -45,35 +58,24 @@
             <h1 class="font-display font-extrabold text-2xl text-slate-900">Shipping Area</h1>
             <span class="suite-badge bg-sage-100 text-sage-700 border border-sage-200">Dock</span>
           </div>
-          <p class="text-xs text-slate-500">Load BoL from Dock · ship to Records · WS &amp; NAC templates</p>
+          <p class="text-xs text-slate-500">Each load = its own table · unload any table · BoL log</p>
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="setDockFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-sage-100 text-sage-700 border">Dock Folder</button>
         <button onclick="setRecordsFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-100 text-lavender-700 border">Records Folder</button>
-        <button onclick="openLoadBol()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-600 text-white">Load BoL</button>
+        <button onclick="openFilePicker()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-600 text-white">Load CSV / BoL</button>
+        <button onclick="openLog()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-white border">BoL Log</button>
         <span id="status" class="text-xs text-slate-400 self-center"></span>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 mt-6 grid lg:grid-cols-2 gap-6">
-    <section class="glass-card rounded-2xl border border-sage-200/60 p-5">
-      <div class="flex justify-between items-center mb-3">
-        <h2 class="font-display font-bold text-lg">Wolfsteel BoL</h2>
-        <button onclick="shipTemplate('Wolfsteel')" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-sage-600 text-white">Ship This BoL</button>
-      </div>
-      <div id="wsMeta" class="text-sm text-slate-500 mb-2">No BoL loaded</div>
-      <pre id="wsBody" class="font-mono text-sm bg-cream-50 dark:bg-slate-900/40 rounded-xl p-4 min-h-[160px] whitespace-pre-wrap"></pre>
-    </section>
-    <section class="glass-card rounded-2xl border border-peach-200/60 p-5">
-      <div class="flex justify-between items-center mb-3">
-        <h2 class="font-display font-bold text-lg">NAC BoL</h2>
-        <button onclick="shipTemplate('NAC')" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-peach-500 text-white">Ship This BoL</button>
-      </div>
-      <div id="nacMeta" class="text-sm text-slate-500 mb-2">No BoL loaded</div>
-      <pre id="nacBody" class="font-mono text-sm bg-cream-50 dark:bg-slate-900/40 rounded-xl p-4 min-h-[160px] whitespace-pre-wrap"></pre>
-    </section>
+  <main class="max-w-6xl mx-auto px-4 mt-6 space-y-6">
+    <div id="emptyState" class="glass-card rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-400">
+      No tables loaded — use <strong class="text-slate-600">Load CSV / BoL</strong> (file picker). Each file opens as a new table.
+    </div>
+    <div id="tablesHost" class="space-y-6"></div>
   </main>
   <script src="app.js"></script>
 </body>
