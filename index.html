@@ -28,22 +28,19 @@
   <input type="file" id="filePicker" accept=".csv,.txt,text/csv,text/plain" class="hidden" multiple />
 
   <div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-    <div class="glass-card w-full max-w-4xl rounded-3xl p-6 border border-lavender-200/70 max-h-[90vh] overflow-auto">
-      <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-        <h3 class="font-display font-extrabold text-xl">BoL shipment log</h3>
+    <div class="glass-card w-full max-w-5xl rounded-3xl p-6 border border-lavender-200/70 max-h-[90vh] overflow-auto">
+      <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+        <div>
+          <h3 class="font-display font-extrabold text-xl">BoL shipment log</h3>
+          <p class="text-xs text-slate-500">Same card layout as loaded queues · grouped by BOL</p>
+        </div>
         <div class="flex gap-2">
-          <button onclick="addLogRow()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-lavender-600 text-white">Add row</button>
+          <button onclick="addLogRow()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-lavender-600 text-white">Add line</button>
           <button onclick="saveLog()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-sage-600 text-white">Save</button>
           <button onclick="closeLog()" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-white border">Close</button>
         </div>
       </div>
-      <p class="text-xs text-slate-500 mb-3">BOL · PO · Part · Qty · Date · Designation — editable</p>
-      <div class="overflow-x-auto">
-        <table class="tracker-table">
-          <thead><tr><th>Date</th><th>BOL #</th><th>PO</th><th>Part #</th><th>Qty</th><th>Desig.</th><th></th></tr></thead>
-          <tbody id="logBody"></tbody>
-        </table>
-      </div>
+      <div id="logBody" class="space-y-5 mt-4"></div>
     </div>
   </div>
 

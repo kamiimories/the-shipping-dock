@@ -351,39 +351,117 @@ function render() {
   if (window.lucide) lucide.createIcons();
 }
 
-/* BoL log */
+/* BoL log — card layout matching loaded queues */
 function openLog() { renderLog(); document.getElementById("logModal").classList.remove("hidden"); }
 function closeLog() { document.getElementById("logModal").classList.add("hidden"); }
+
+function logGroupKey(r) {
+  return `${r.bol || ""}||${r.date || ""}||${r.designation || "Wolfsteel"}`;
+}
+
 function renderLog() {
-  const tb = document.getElementById("logBody");
+  const host = document.getElementById("logBody");
   if (!bolLog.length) {
-    tb.innerHTML = `<tr><td colspan="7" class="text-center text-slate-400 py-6">No shipments logged yet</td></tr>`;
+    host.innerHTML = `<div class="text-center text-slate-400 py-10">No shipments logged yet</div>`;
     return;
   }
-  tb.innerHTML = bolLog.map((r, i) => `<tr>
-    <td><input type="date" class="px-2 py-1 rounded-lg border text-sm" value="${r.date || ""}" onchange="editLog(${i},'date',this.value)" /></td>
-    <td><input type="text" class="w-24 px-2 py-1 rounded-lg border text-sm" value="${String(r.bol || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'bol',this.value)" /></td>
-    <td><input type="text" class="w-28 px-2 py-1 rounded-lg border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'po',this.value)" /></td>
-    <td><input type="text" class="w-28 px-2 py-1 rounded-lg border text-sm" value="${String(r.partNo || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'partNo',this.value)" /></td>
-    <td><input type="number" class="w-16 px-2 py-1 rounded-lg border text-sm" value="${r.qty || 0}" onchange="editLog(${i},'qty',this.value)" /></td>
-    <td>
-      <select class="px-2 py-1 rounded-lg border text-sm" onchange="editLog(${i},'designation',this.value)">
-        <option ${r.designation === "Wolfsteel" ? "selected" : ""}>Wolfsteel</option>
-        <option ${r.designation === "NAC" ? "selected" : ""}>NAC</option>
-      </select>
-    </td>
-    <td><button class="btn-action btn-delete btn-trendy" onclick="deleteLog(${i})">Del</button></td>
-  </tr>`).join("");
+
+  // Preserve index on each row for edits
+  const indexed = bolLog.map((r, i) => ({ ...r, _i: i }));
+  const groups = new Map();
+  indexed.forEach(r => {
+    const k = logGroupKey(r);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  });
+
+  host.innerHTML = [...groups.entries()].map(([key, rows]) => {
+    const head = rows[0];
+    const desig = head.designation || "Wolfsteel";
+    const border = desig === "NAC" ? "border-peach-200/60" : "border-sage-200/60";
+    const lines = rows.map(r => {
+      const i = r._i;
+      const part = String(r.partNo || "").replace(/-?BK2GL$/i, "");
+      return `<tr>
+        <td><input type="number" min="0" class="w-16 px-2 py-1.5 rounded-xl border text-sm" value="${r.qty || 0}" onchange="editLog(${i},'qty',this.value)" /></td>
+        <td><input type="text" class="w-full min-w-[120px] px-2 py-1.5 rounded-xl border text-sm" value="${part.replace(/"/g, "&quot;")}" onchange="editLog(${i},'partNo',this.value)" /></td>
+        <td><input type="text" class="w-full min-w-[100px] px-2 py-1.5 rounded-xl border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'po',this.value)" /></td>
+        <td><button class="btn-action btn-delete btn-trendy" onclick="deleteLog(${i})">Del</button></td>
+      </tr>`;
+    }).join("");
+
+    const previewLines = rows.map(r => {
+      const part = String(r.partNo || "").replace(/-?BK2GL$/i, "");
+      return `${r.qty || 0}\t${part}-BK2GL\t${r.po || ""}`;
+    }).join("\n");
+    const preview = `DATE\t${head.date || ""}\t\tBOL #\t${head.bol || ""}\nQTY\tPart Number\tPO\n${previewLines}`;
+
+    // Use first row index for group-level meta edits (bol/date/desig apply to whole group)
+    const idxs = rows.map(r => r._i);
+    return `<section class="glass-card rounded-2xl border ${border} p-5 bg-white/80">
+      <div class="flex flex-wrap justify-between items-start gap-2 mb-3">
+        <div>
+          <h2 class="font-display font-bold text-lg">${desig}</h2>
+          <p class="text-xs text-slate-400">${rows.length} line(s) · shipped</p>
+        </div>
+        <button class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200" onclick='deleteLogGroup(${JSON.stringify(idxs)})'>Remove BoL</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400">BOL #</label>
+          <input type="text" class="w-full px-2 py-1.5 rounded-xl border text-sm" value="${String(head.bol || "").replace(/"/g, "&quot;")}" onchange='editLogGroup(${JSON.stringify(idxs)},"bol",this.value)' />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400">Date</label>
+          <input type="date" class="w-full px-2 py-1.5 rounded-xl border text-sm" value="${head.date || ""}" onchange='editLogGroup(${JSON.stringify(idxs)},"date",this.value)' />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-400">Designation</label>
+          <select class="w-full px-2 py-1.5 rounded-xl border text-sm" onchange='editLogGroup(${JSON.stringify(idxs)},"designation",this.value)'>
+            <option ${desig === "Wolfsteel" ? "selected" : ""}>Wolfsteel</option>
+            <option ${desig === "NAC" ? "selected" : ""}>NAC</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="tracker-table text-sm">
+          <thead><tr><th>Qty</th><th>Part #</th><th>PO</th><th></th></tr></thead>
+          <tbody>${lines}</tbody>
+        </table>
+      </div>
+      <pre class="mt-3 font-mono text-xs bg-cream-50 rounded-xl p-3 whitespace-pre-wrap text-slate-600">${preview.replace(/</g, "&lt;")}</pre>
+    </section>`;
+  }).join("");
 }
+
 function editLog(i, field, value) {
   if (!bolLog[i]) return;
   if (field === "qty") bolLog[i].qty = parseInt(value, 10) || 0;
   else bolLog[i][field] = value;
   persistLog();
+  if (field === "partNo" || field === "qty" || field === "po") {
+    // refresh preview groups
+    renderLog();
+  }
+}
+function editLogGroup(idxs, field, value) {
+  idxs.forEach(i => {
+    if (!bolLog[i]) return;
+    bolLog[i][field] = value;
+  });
+  persistLog();
+  renderLog();
 }
 function deleteLog(i) {
-  if (!confirm("Delete this log row?")) return;
+  if (!confirm("Delete this line from the BoL log?")) return;
   bolLog.splice(i, 1);
+  persistLog();
+  renderLog();
+}
+function deleteLogGroup(idxs) {
+  if (!confirm("Remove this entire BoL group from the log?")) return;
+  const drop = new Set(idxs);
+  bolLog = bolLog.filter((_, i) => !drop.has(i));
   persistLog();
   renderLog();
 }
