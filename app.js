@@ -159,11 +159,43 @@ function parseCsvBol(text, fileName) {
   return [{ designation, date, bol, lines: rows, sourceName: fileName }];
 }
 
+function partWithSuffix(partNo) {
+  let part = String(partNo || "").trim().replace(/-?BK2GL$/i, "");
+  part = part.replace(/-+$/g, ""); // strip trailing dashes so we don't get N335--BK2GL
+  if (!part) return "-BK2GL";
+  return part + "-BK2GL";
+}
+/** HTML preview table (aligned columns) */
+function formatTemplateHtml(t) {
+  if (!t.lines.length) return `<div class="text-slate-400 text-xs">—</div>`;
+  const rows = t.lines.map(r => {
+    const part = partWithSuffix(r.partNo);
+    return `<tr>
+      <td class="pr-6 py-0.5 text-right tabular-nums">${r.qty ?? ""}</td>
+      <td class="pr-8 py-0.5">${part}</td>
+      <td class="py-0.5">${r.po || ""}</td>
+    </tr>`;
+  }).join("");
+  return `<div class="text-xs text-slate-600 mb-2">DATE&nbsp;&nbsp;${t.date || today()}&nbsp;&nbsp;&nbsp;&nbsp;BOL #&nbsp;&nbsp;${t.bol || "—"}</div>
+<table class="text-xs font-mono">
+  <thead><tr class="text-slate-400">
+    <th class="pr-6 pb-1 text-left font-semibold">QTY</th>
+    <th class="pr-8 pb-1 text-left font-semibold">Part No.</th>
+    <th class="pb-1 text-left font-semibold">PO</th>
+  </tr></thead>
+  <tbody>${rows}</tbody>
+</table>`;
+}
+/** Plain text for file export */
 function formatTemplate(t) {
   if (!t.lines.length) return "";
-  let s = `DATE\t${t.date || today()}\t\tBOL #\t${t.bol || ""}\n`;
-  s += `QTY\tPart Number\tPO\n`;
-  t.lines.forEach(r => { const part = String(r.partNo || "").replace(/-?BK2GL$/i, ""); s += `${r.qty}\t${part}-BK2GL\t${r.po || ""}\n`; });
+  let s = `DATE  ${t.date || today()}    BOL #  ${t.bol || ""}\n`;
+  s += `QTY     Part No.                      PO\n`;
+  t.lines.forEach(r => {
+    const part = partWithSuffix(r.partNo);
+    const qty = String(r.qty ?? "");
+    s += `${qty.padEnd(8)}${part.padEnd(30)}${r.po || ""}\n`;
+  });
   return s;
 }
 
@@ -213,7 +245,7 @@ function updateTableMeta(id, field, value) {
   persistTables();
   // light refresh of preview only for this card
   const prev = document.getElementById("preview_" + id);
-  if (prev) prev.textContent = formatTemplate(t) || "—";
+  if (prev) prev.innerHTML = formatTemplateHtml(t);
 }
 
 function updateLine(id, idx, field, value) {
@@ -223,7 +255,7 @@ function updateLine(id, idx, field, value) {
   else t.lines[idx][field] = value;
   persistTables();
   const prev = document.getElementById("preview_" + id);
-  if (prev) prev.textContent = formatTemplate(t) || "—";
+  if (prev) prev.innerHTML = formatTemplateHtml(t);
 }
 
 function removeLine(id, idx) {
@@ -304,9 +336,9 @@ function render() {
     const btn = t.designation === "NAC" ? "bg-peach-500 text-white" : "bg-sage-600 text-white";
     const linesHtml = t.lines.length
       ? t.lines.map((r, i) => `<tr>
-          <td><input type="number" min="0" class="w-16 px-2 py-1 rounded-lg border text-sm" value="${r.qty}" onchange="updateLine('${t.id}',${i},'qty',this.value)" /></td>
-          <td><input type="text" class="w-full min-w-[100px] px-2 py-1 rounded-lg border text-sm" value="${String(r.partNo || "").replace(/"/g, "&quot;")}" onchange="updateLine('${t.id}',${i},'partNo',this.value)" /></td>
-          <td><input type="text" class="w-full min-w-[90px] px-2 py-1 rounded-lg border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="updateLine('${t.id}',${i},'po',this.value)" /></td>
+          <td class="w-20"><input type="number" min="0" class="w-16 px-2 py-1 rounded-lg border text-sm" value="${r.qty}" onchange="updateLine('${t.id}',${i},'qty',this.value)" /></td>
+          <td class="w-40"><input type="text" class="w-36 px-2 py-1 rounded-lg border text-sm" value="${String(r.partNo || "").replace(/"/g, "&quot;")}" onchange="updateLine('${t.id}',${i},'partNo',this.value)" /></td>
+          <td class="w-40"><input type="text" class="w-36 px-2 py-1 rounded-lg border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="updateLine('${t.id}',${i},'po',this.value)" /></td>
           <td><button class="btn-action btn-delete btn-trendy" onclick="removeLine('${t.id}',${i})">Del</button></td>
         </tr>`).join("")
       : `<tr><td colspan="4" class="text-center text-slate-400 py-3 text-xs">No lines</td></tr>`;
@@ -322,30 +354,30 @@ function render() {
           <button onclick="unloadTable('${t.id}')" class="btn-trendy px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">Unload</button>
         </div>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
+      <div class="flex flex-wrap gap-3 mb-3 items-end">
         <div>
           <label class="text-[10px] font-bold uppercase text-slate-400">BOL #</label>
-          <input type="text" class="w-full px-2 py-1.5 rounded-lg border text-sm" value="${String(t.bol || "").replace(/"/g, "&quot;")}" onchange="updateTableMeta('${t.id}','bol',this.value)" />
+          <input type="text" class="w-28 px-2 py-1.5 rounded-lg border text-sm block" value="${String(t.bol || "").replace(/"/g, "&quot;")}" onchange="updateTableMeta('${t.id}','bol',this.value)" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-slate-400">Date</label>
-          <input type="date" class="w-full px-2 py-1.5 rounded-lg border text-sm" value="${t.date || today()}" onchange="updateTableMeta('${t.id}','date',this.value)" />
+          <input type="date" class="w-36 px-2 py-1.5 rounded-lg border text-sm block" value="${t.date || today()}" onchange="updateTableMeta('${t.id}','date',this.value)" />
         </div>
         <div>
           <label class="text-[10px] font-bold uppercase text-slate-400">Designation</label>
-          <select class="w-full px-2 py-1.5 rounded-lg border text-sm" onchange="updateTableMeta('${t.id}','designation',this.value)">
+          <select class="w-32 px-2 py-1.5 rounded-lg border text-sm block" onchange="updateTableMeta('${t.id}','designation',this.value)">
             <option ${t.designation === "Wolfsteel" ? "selected" : ""}>Wolfsteel</option>
             <option ${t.designation === "NAC" ? "selected" : ""}>NAC</option>
           </select>
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="tracker-table text-sm">
-          <thead><tr><th>Qty</th><th>Part #</th><th>PO</th><th></th></tr></thead>
+        <table class="tracker-table text-sm" style="width:auto;min-width:0">
+          <thead><tr><th class="w-20">Qty</th><th class="w-40">Part #</th><th class="w-40">PO</th><th></th></tr></thead>
           <tbody>${linesHtml}</tbody>
         </table>
       </div>
-      <pre id="preview_${t.id}" class="mt-3 font-mono text-xs bg-cream-50 rounded-xl p-3 whitespace-pre-wrap text-slate-600">${formatTemplate(t) || "—"}</pre>
+      <div id="preview_${t.id}" class="mt-3 bg-cream-50 rounded-xl p-3 text-slate-700 overflow-x-auto">${formatTemplateHtml(t)}</div>
     </section>`;
   }).join("");
   if (window.lucide) lucide.createIcons();
@@ -383,18 +415,15 @@ function renderLog() {
       const i = r._i;
       const part = String(r.partNo || "").replace(/-?BK2GL$/i, "");
       return `<tr>
-        <td><input type="number" min="0" class="w-16 px-2 py-1.5 rounded-xl border text-sm" value="${r.qty || 0}" onchange="editLog(${i},'qty',this.value)" /></td>
-        <td><input type="text" class="w-full min-w-[120px] px-2 py-1.5 rounded-xl border text-sm" value="${part.replace(/"/g, "&quot;")}" onchange="editLog(${i},'partNo',this.value)" /></td>
-        <td><input type="text" class="w-full min-w-[100px] px-2 py-1.5 rounded-xl border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'po',this.value)" /></td>
+        <td class="w-20"><input type="number" min="0" class="w-16 px-2 py-1.5 rounded-xl border text-sm" value="${r.qty || 0}" onchange="editLog(${i},'qty',this.value)" /></td>
+        <td class="w-40"><input type="text" class="w-36 px-2 py-1.5 rounded-xl border text-sm" value="${part.replace(/"/g, "&quot;")}" onchange="editLog(${i},'partNo',this.value)" /></td>
+        <td class="w-40"><input type="text" class="w-36 px-2 py-1.5 rounded-xl border text-sm" value="${String(r.po || "").replace(/"/g, "&quot;")}" onchange="editLog(${i},'po',this.value)" /></td>
         <td><button class="btn-action btn-delete btn-trendy" onclick="deleteLog(${i})">Del</button></td>
       </tr>`;
     }).join("");
 
-    const previewLines = rows.map(r => {
-      const part = String(r.partNo || "").replace(/-?BK2GL$/i, "");
-      return `${r.qty || 0}\t${part}-BK2GL\t${r.po || ""}`;
-    }).join("\n");
-    const preview = `DATE\t${head.date || ""}\t\tBOL #\t${head.bol || ""}\nQTY\tPart Number\tPO\n${previewLines}`;
+    const fakeT = { date: head.date, bol: head.bol, lines: rows };
+    const previewHtml = formatTemplateHtml(fakeT);
 
     // Use first row index for group-level meta edits (bol/date/desig apply to whole group)
     const idxs = rows.map(r => r._i);
@@ -424,12 +453,12 @@ function renderLog() {
         </div>
       </div>
       <div class="overflow-x-auto">
-        <table class="tracker-table text-sm">
-          <thead><tr><th>Qty</th><th>Part #</th><th>PO</th><th></th></tr></thead>
+        <table class="tracker-table text-sm" style="width:auto;min-width:0">
+          <thead><tr><th class="w-20">Qty</th><th class="w-40">Part #</th><th class="w-40">PO</th><th></th></tr></thead>
           <tbody>${lines}</tbody>
         </table>
       </div>
-      <pre class="mt-3 font-mono text-xs bg-cream-50 rounded-xl p-3 whitespace-pre-wrap text-slate-600">${preview.replace(/</g, "&lt;")}</pre>
+      <div class="mt-3 bg-cream-50 rounded-xl p-3 text-slate-700 overflow-x-auto">${previewHtml}</div>
     </section>`;
   }).join("");
 }

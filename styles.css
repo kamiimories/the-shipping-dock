@@ -60,3 +60,6 @@ html.dark .tracker-table td { background: rgba(30,30,42,0.85); border-color: rgb
 .overdue-row td { background: rgba(254, 226, 226, 0.55) !important; }
 .qc-done { opacity: 0.55; text-decoration: line-through; }
 .scrap-chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #ffe4e6; color: #9f1239; margin: 1px; }
+
+.tracker-table { width: auto; }
+.tracker-table td input { max-width: 100%; }
