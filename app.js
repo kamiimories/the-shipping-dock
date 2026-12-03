@@ -1,5 +1,7 @@
 const IDB = "DockV3";
 let dockDir = null, recordsDir = null;
+let dockDirName = localStorage.getItem("dock_dir_name") || "";
+let recordsDirName = localStorage.getItem("dock_records_name") || "";
 /** @type {{id, bol, date, designation, lines: {qty,partNo,po}[], sourceName, filterDesig?: string}[]} */
 let tables = JSON.parse(localStorage.getItem("dock_tables") || "[]");
 /** @type {{id,date,bol,po,partNo,qty,designation}[]} */
@@ -43,8 +45,11 @@ async function idbGet(k) {
 }
 function status() {
   const p = [];
-  if (dockDir) p.push("Dock linked");
-  if (recordsDir) p.push("Records linked");
+  if (dockDir) p.push("Dock: " + (dockDirName || dockDir.name || "linked"));
+  if (recordsDir) p.push("Records: " + (recordsDirName || recordsDir.name || "linked"));
+  if (dockDir && recordsDir && dockDirName && recordsDirName && dockDirName === recordsDirName) {
+    p.push("⚠ same folder name — pick different folders if unintended");
+  }
   p.push(`${tables.length} table(s)`);
   document.getElementById("status").textContent = p.join(" · ");
 }
@@ -54,17 +59,23 @@ function persistLog() { localStorage.setItem("dock_bol_log", JSON.stringify(bolL
 async function setDockFolder() {
   if (!window.showDirectoryPicker) return alert("Use Chrome/Edge");
   try {
-    dockDir = await window.showDirectoryPicker({ mode: "read" });
+    dockDir = await window.showDirectoryPicker({ id: "suite-dock-folder", mode: "read" });
+    dockDirName = dockDir.name || "";
+    localStorage.setItem("dock_dir_name", dockDirName);
     await idbSet("dockDir", dockDir);
-    status(); toast("Dock folder linked");
+    status();
+    toast("Dock folder linked: " + dockDirName);
   } catch (e) { if (e.name !== "AbortError") console.error(e); }
 }
 async function setRecordsFolder() {
   if (!window.showDirectoryPicker) return alert("Use Chrome/Edge");
   try {
-    recordsDir = await window.showDirectoryPicker({ mode: "readwrite" });
+    recordsDir = await window.showDirectoryPicker({ id: "suite-records-folder", mode: "readwrite" });
+    recordsDirName = recordsDir.name || "";
+    localStorage.setItem("dock_records_name", recordsDirName);
     await idbSet("recordsDir", recordsDir);
-    status(); toast("Records folder linked");
+    status();
+    toast("Records folder linked: " + recordsDirName);
   } catch (e) { if (e.name !== "AbortError") console.error(e); }
 }
 
@@ -509,8 +520,8 @@ async function restore() {
       let p = await h.queryPermission({ mode });
       if (p !== "granted") p = await h.requestPermission({ mode });
       if (p === "granted") {
-        if (key === "dockDir") dockDir = h;
-        else recordsDir = h;
+        if (key === "dockDir") { dockDir = h; dockDirName = h.name || dockDirName; localStorage.setItem("dock_dir_name", dockDirName); }
+        else { recordsDir = h; recordsDirName = h.name || recordsDirName; localStorage.setItem("dock_records_name", recordsDirName); }
       }
     }
   } catch (e) { console.warn(e); }
