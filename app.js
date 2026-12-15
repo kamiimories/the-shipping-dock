@@ -14,14 +14,17 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 function uid() { return "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
+
+const SUITE_DEFAULTS = {
+  bruno: "https://kamiimories.github.io/brunos-list/",
+  dock: "https://kamiimories.github.io/the-shipping-dock/",
+  clip: "https://kamiimories.github.io/the-clipboard/",
+};
 function openSuiteApp(which) {
-  const key = which === "clip" ? "suite_url_clip" : which === "bruno" ? "suite_url_bruno" : "suite_url_dock";
-  let url = localStorage.getItem(key) || "";
-  if (!url) {
-    url = prompt(which === "clip" ? "Paste Clipboard URL:" : which === "bruno" ? "Paste Bruno's List URL:" : "Paste Dock URL:", "");
-    if (!url) return;
-    localStorage.setItem(key, url.trim());
-  }
+  const key = which === "clip" ? "suite_url_clip" : which === "dock" ? "suite_url_dock" : "suite_url_bruno";
+  const fallback = which === "clip" ? SUITE_DEFAULTS.clip : which === "dock" ? SUITE_DEFAULTS.dock : SUITE_DEFAULTS.bruno;
+  const url = (localStorage.getItem(key) || fallback || "").trim();
+  if (!url) return;
   window.open(url, "_blank");
 }
 function toast(m) {
