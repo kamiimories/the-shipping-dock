@@ -25,6 +25,25 @@
 </head>
 <body class="min-h-screen antialiased pb-12">
   <div id="toast" class="hidden fixed bottom-4 right-4 z-[70] max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-lg text-sm font-semibold"></div>
+    <div id="loadModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-lg rounded-3xl p-6 border border-lavender-200/70 max-h-[85vh] overflow-auto">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h3 class="font-display font-extrabold text-xl">Load CSV / BoL</h3>
+          <p class="text-xs text-slate-500">Leave name blank for newest in Dock folder · or pick from list / local file</p>
+        </div>
+        <button type="button" onclick="closeLoadModal()" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <label class="text-[10px] font-bold uppercase text-slate-400">File name (optional)</label>
+      <input id="loadFileName" type="text" placeholder="Blank = most recent in Dock folder" class="w-full px-3 py-2 rounded-xl border text-sm mb-3" />
+      <div id="loadFileList" class="space-y-1 mb-4 max-h-48 overflow-auto"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="confirmLoadFromFolder()" class="btn-trendy px-4 py-2 rounded-xl text-sm font-bold bg-lavender-600 text-white">Load from folder</button>
+        <button type="button" onclick="closeLoadModal(); openFilePicker()" class="btn-trendy px-4 py-2 rounded-xl text-sm font-bold bg-white border">Local file…</button>
+        <button type="button" onclick="closeLoadModal()" class="btn-trendy px-4 py-2 rounded-xl text-sm font-bold bg-white border ml-auto">Cancel</button>
+      </div>
+    </div>
+  </div>
   <input type="file" id="filePicker" accept=".csv,.txt,text/csv,text/plain" class="hidden" multiple />
 
   <div id="logModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
@@ -59,9 +78,11 @@
         </div>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button onclick="openSuiteApp('bruno')" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-white border">Bruno's List</button>
+        <button onclick="openSuiteApp('clip')" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-white border">Clipboard</button>
         <button onclick="setDockFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-sage-100 text-sage-700 border">Dock Folder</button>
         <button onclick="setRecordsFolder()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-100 text-lavender-700 border">Records Folder</button>
-        <button onclick="openFilePicker()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-600 text-white">Load CSV / BoL</button>
+        <button onclick="openLoadModal()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-lavender-600 text-white">Load CSV / BoL</button>
         <button onclick="openLog()" class="btn-trendy px-3 py-2 rounded-xl text-xs font-bold bg-white border">BoL Log</button>
         <span id="status" class="text-xs text-slate-400 self-center"></span>
       </div>

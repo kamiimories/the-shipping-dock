@@ -6,6 +6,7 @@ let recordsDirName = localStorage.getItem("dock_records_name") || "";
 let tables = JSON.parse(localStorage.getItem("dock_tables") || "[]");
 /** @type {{id,date,bol,po,partNo,qty,designation}[]} */
 let bolLog = JSON.parse(localStorage.getItem("dock_bol_log") || "[]");
+let folderFiles = [];
 
 function today() {
   const d = new Date();
@@ -13,6 +14,16 @@ function today() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 function uid() { return "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7); }
+function openSuiteApp(which) {
+  const key = which === "clip" ? "suite_url_clip" : which === "bruno" ? "suite_url_bruno" : "suite_url_dock";
+  let url = localStorage.getItem(key) || "";
+  if (!url) {
+    url = prompt(which === "clip" ? "Paste Clipboard URL:" : which === "bruno" ? "Paste Bruno's List URL:" : "Paste Dock URL:", "");
+    if (!url) return;
+    localStorage.setItem(key, url.trim());
+  }
+  window.open(url, "_blank");
+}
 function toast(m) {
   const el = document.getElementById("toast");
   el.textContent = m; el.classList.remove("hidden");
@@ -210,31 +221,99 @@ function formatTemplate(t) {
   return s;
 }
 
+async function ingestFileText(text, fileName) {
+  let groups;
+  if (/\.csv$/i.test(fileName)) groups = parseCsvBol(text, fileName);
+  else groups = parseTxtBol(text, fileName);
+  let n = 0;
+  groups.forEach(g => {
+    tables.push({
+      id: uid(),
+      bol: g.bol || "",
+      date: g.date || today(),
+      designation: g.designation || "Wolfsteel",
+      lines: (g.lines || []).map(r => ({ qty: r.qty, partNo: r.partNo, po: r.po })),
+      sourceName: g.sourceName || fileName,
+    });
+    n++;
+  });
+  return n;
+}
+
+async function openLoadModal() {
+  folderFiles = [];
+  const list = document.getElementById("loadFileList");
+  const nameInput = document.getElementById("loadFileName");
+  if (nameInput) nameInput.value = "";
+  if (dockDir) {
+    try {
+      for await (const e of dockDir.values()) {
+        if (e.kind === "file") {
+          const n = e.name.toLowerCase();
+          if (n.endsWith(".csv") || n.endsWith(".txt")) folderFiles.push(e);
+        }
+      }
+      // Prefer shipqueue / newest name last segment — sort name descending (timestamps in names sort well)
+      folderFiles.sort((a, b) => b.name.localeCompare(a.name));
+    } catch (e) { console.warn(e); }
+  }
+  if (!list) return;
+  if (!dockDir) {
+    list.innerHTML = `<p class="text-slate-400 text-xs">Link <strong>Dock Folder</strong> first to list files here — or use Local file.</p>`;
+  } else if (!folderFiles.length) {
+    list.innerHTML = `<p class="text-slate-400 text-xs">No CSV/TXT in Dock folder yet.</p>`;
+  } else {
+    list.innerHTML = folderFiles.map((f, i) =>
+      `<button type="button" class="w-full text-left px-3 py-2 rounded-xl border hover:bg-cream-100 text-sm" onclick="document.getElementById('loadFileName').value='${f.name.replace(/'/g, "\\'")}'">${f.name}${i === 0 ? " <span class='text-slate-400'>(newest)</span>" : ""}</button>`
+    ).join("");
+  }
+  document.getElementById("loadModal").classList.remove("hidden");
+}
+function closeLoadModal() { document.getElementById("loadModal").classList.add("hidden"); }
+
+async function confirmLoadFromFolder() {
+  if (!dockDir) {
+    toast("No Dock folder — use Local file");
+    return;
+  }
+  if (!folderFiles.length) {
+    try {
+      for await (const e of dockDir.values()) {
+        if (e.kind === "file") {
+          const n = e.name.toLowerCase();
+          if (n.endsWith(".csv") || n.endsWith(".txt")) folderFiles.push(e);
+        }
+      }
+      folderFiles.sort((a, b) => b.name.localeCompare(a.name));
+    } catch (e) {}
+  }
+  if (!folderFiles.length) return alert("No CSV/TXT files in Dock folder");
+  const name = (document.getElementById("loadFileName").value || "").trim();
+  const match = name ? folderFiles.find(f => f.name === name) : folderFiles[0];
+  if (!match) return alert("File not found: " + name);
+  const file = await match.getFile();
+  const text = await file.text();
+  closeLoadModal();
+  const n = await ingestFileText(text, match.name);
+  persistTables();
+  render();
+  toast(`Loaded ${match.name} → ${n} table(s) · ${tables.length} total`);
+}
+
 function openFilePicker() {
   const input = document.getElementById("filePicker");
   input.value = "";
   input.onchange = async () => {
     const files = [...(input.files || [])];
     if (!files.length) return;
+    let n = 0;
     for (const file of files) {
       const text = await file.text();
-      let groups;
-      if (/\.csv$/i.test(file.name)) groups = parseCsvBol(text, file.name);
-      else groups = parseTxtBol(text, file.name);
-      groups.forEach(g => {
-        tables.push({
-          id: uid(),
-          bol: g.bol || "",
-          date: g.date || today(),
-          designation: g.designation || "Wolfsteel",
-          lines: (g.lines || []).map(r => ({ qty: r.qty, partNo: r.partNo, po: r.po })),
-          sourceName: g.sourceName || file.name,
-        });
-      });
+      n += await ingestFileText(text, file.name);
     }
     persistTables();
     render();
-    toast(`Loaded ${files.length} file(s) → ${tables.length} table(s) total`);
+    toast(`Loaded ${files.length} file(s) → ${n} table(s) · ${tables.length} total`);
   };
   input.click();
 }
