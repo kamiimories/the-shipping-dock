@@ -142,9 +142,9 @@ function parseCsvBol(text, fileName) {
     const iPart = header.indexOf("partnumber") >= 0 ? header.indexOf("partnumber") : header.indexOf("part");
     const iQty = header.indexOf("qty");
     const iPo = header.indexOf("po");
-    const iDue = header.indexOf("duedate");
+    // BoL date is ship date (today) — never order due date from Clipboard CSV
+    const shipDate = today();
     const byDes = { Wolfsteel: [], NAC: [] };
-    let date = today();
     for (let i = 1; i < lines.length; i++) {
       if (!lines[i].trim()) continue;
       const v = parseCsvLine(lines[i]);
@@ -152,18 +152,15 @@ function parseCsvBol(text, fileName) {
       if (!qty) continue;
       const des = (v[iDes] || "").toLowerCase().includes("nac") ? "NAC" : "Wolfsteel";
       byDes[des].push({ qty, partNo: v[iPart] || "", po: v[iPo] || "", designation: des });
-      if (v[iDue]) date = v[iDue];
     }
     const out = [];
-    // One table for the whole file (mixed), user can filter or we spawn two tables for WS/NAC
     if (byDes.Wolfsteel.length) {
-      out.push({ designation: "Wolfsteel", date, bol: "", lines: byDes.Wolfsteel, sourceName: fileName });
+      out.push({ designation: "Wolfsteel", date: shipDate, bol: "", lines: byDes.Wolfsteel, sourceName: fileName });
     }
     if (byDes.NAC.length) {
-      out.push({ designation: "NAC", date, bol: "", lines: byDes.NAC, sourceName: fileName });
+      out.push({ designation: "NAC", date: shipDate, bol: "", lines: byDes.NAC, sourceName: fileName });
     }
-    // If somehow neither, still one empty-ish table
-    if (!out.length) out.push({ designation: "Wolfsteel", date, bol: "", lines: [], sourceName: fileName });
+    if (!out.length) out.push({ designation: "Wolfsteel", date: shipDate, bol: "", lines: [], sourceName: fileName });
     return out;
   }
 
@@ -230,10 +227,11 @@ async function ingestFileText(text, fileName) {
   else groups = parseTxtBol(text, fileName);
   let n = 0;
   groups.forEach(g => {
+    const fromQueue = /shipqueue/i.test(fileName) || /shipqueue/i.test(g.sourceName || "");
     tables.push({
       id: uid(),
       bol: g.bol || "",
-      date: g.date || today(),
+      date: fromQueue ? today() : (g.date || today()),
       designation: g.designation || "Wolfsteel",
       lines: (g.lines || []).map(r => ({ qty: r.qty, partNo: r.partNo, po: r.po })),
       sourceName: g.sourceName || fileName,
